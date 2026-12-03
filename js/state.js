@@ -126,20 +126,18 @@ const AdManager = {
   lastInterstitial: 0,
   _getPikabuRewardedFn(sdk) {
     if (!sdk) return null;
+    if (typeof sdk.ads?.rewarded?.show === 'function') return () => sdk.ads.rewarded.show();
     if (typeof sdk.showRewardedAd === 'function') return () => sdk.showRewardedAd();
     if (typeof sdk.ads?.showRewarded === 'function') return () => sdk.ads.showRewarded();
     if (typeof sdk.showRewardedVideo === 'function') return () => sdk.showRewardedVideo();
-    if (typeof sdk.ads?.showRewardedVideo === 'function') return () => sdk.ads.showRewardedVideo();
-    if (typeof sdk.showRewarded === 'function') return () => sdk.showRewarded();
     return null;
   },
   _getPikabuInterstitialFn(sdk) {
     if (!sdk) return null;
+    if (typeof sdk.ads?.fullscreen?.show === 'function') return () => sdk.ads.fullscreen.show();
     if (typeof sdk.showFullscreenAd === 'function') return () => sdk.showFullscreenAd();
     if (typeof sdk.ads?.showFullscreen === 'function') return () => sdk.ads.showFullscreen();
     if (typeof sdk.showInterstitialAd === 'function') return () => sdk.showInterstitialAd();
-    if (typeof sdk.ads?.showInterstitial === 'function') return () => sdk.ads.showInterstitial();
-    if (typeof sdk.showInterstitial === 'function') return () => sdk.showInterstitial();
     return null;
   },
   async showRewarded(reason, onReward) {
@@ -176,7 +174,11 @@ const AdManager = {
       }
       console.log('[AdManager] Pikabu rewarded:', reason);
       Promise.resolve(fn())
-        .then((res) => finish(res !== false))
+        .then((res) => {
+          console.log('[AdManager] Pikabu rewarded result:', res);
+          const ok = res !== false && res?.rewarded !== false && res?.isRewarded !== false;
+          finish(ok);
+        })
         .catch((e) => { console.error('[AdManager] Pikabu rewarded error:', e); finish(false); });
     } else if (isVkEnv() && window.vkBridge && vkBridge.send) {
       vkBridge.send('VKWebAppShowNativeAds', { ad_format: 'reward' })
